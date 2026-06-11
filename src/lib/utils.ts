@@ -6,19 +6,33 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Strip HTML to plain text (browser + SSR safe). */
+/** Strip HTML to plain text, preserving line breaks between blocks. */
 export function htmlToText(html: string): string {
   if (!html) return "";
+  let text = html
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|ul|ol)\s*>/gi, "\n")
+    .replace(/<[^>]+>/g, "");
+
   if (typeof document !== "undefined") {
-    const el = document.createElement("div");
-    el.innerHTML = html;
-    return el.textContent ?? "";
+    const el = document.createElement("textarea");
+    el.innerHTML = text;
+    text = el.value;
+  } else {
+    text = text
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"');
   }
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+
+  return text
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .replace(/^\n+|\n+$/g, "")
+    .replace(/[ \t]*\n[ \t]*/g, "\n");
 }
 
 export function countWords(text: string): number {
